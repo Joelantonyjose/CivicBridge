@@ -10,26 +10,41 @@
         Browse, search, and manage all civic issues reported by the community.
     </p>
 
-    <div class="filter-bar">
+    
+<div class="filter-bar">
 
-        <div class="filter-links">
+    <div class="filter-links">
 
-            <a href="/issues">All</a>
+        <a href="{{ url_for('issues') }}">
+            All
+        </a>
 
-            <a href="/issues?status=Pending">Pending</a>
+        <a href="{{ url_for('issues', status='Pending', search=request.args.get('search', '')) }}">
+            Pending
+        </a>
 
-            <a href="/issues?status=Resolved">Resolved</a>
+        <a href="{{ url_for('issues', status='Resolved', search=request.args.get('search', '')) }}">
+            Resolved
+        </a>
 
-        </div>
+    </div>
 
-        <form method="get" action="/issues" class="search-form">
+        <form method="get" action="{{ url_for('issues') }}" class="search-form">
 
             <input
                 type="text"
                 name="search"
-                placeholder="Search issues..."
+                placeholder="Search by title or location..."
                 value="{{ request.args.get('search', '') }}"
             >
+
+            {% if request.args.get('status') in ['Pending', 'Resolved'] %}
+                <input
+                    type="hidden"
+                    name="status"
+                    value="{{ request.args.get('status') }}"
+                >
+            {% endif %}
 
             <button type="submit">
                 Search
@@ -38,6 +53,7 @@
         </form>
 
     </div>
+
 
 </section>
 
@@ -92,9 +108,17 @@
                     Edit
                 </a>
 
-                <a href="/delete/{{ report[0] }}" class="btn-delete">
-                    Delete
-                </a>
+                <form action="{{ url_for('delete', id=report[0]) }}"
+                    method="POST"
+                    style="display: inline;">
+
+                    <button type="submit"
+                        class="btn-delete"
+                        onclick="return confirm('Are you sure you want to delete this report?');">
+                        Delete
+                    </button>
+
+                </form>
             {% endif %}
 
         {% endif %}

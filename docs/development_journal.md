@@ -1743,3 +1743,215 @@ The filtering system connects the URL, Flask backend, SQLite database, and Jinja
 The interface also provides visual feedback by highlighting the active filter and updating the report section heading. This makes the dashboard easier to understand and use.
 
 The existing authentication and authorization checks remain intact, ensuring that the dashboard continues to be restricted to Representatives.
+
+
+# 🌉 CivicBridge Development Journal – Day 37
+
+**Date:** 7 December 2026
+
+## Objective
+
+The primary objective of Day 37 was to improve the existing report management functionality of CivicBridge, strengthen access control, and improve session handling.
+
+The focus was on completing important improvements to the existing Version 1 application rather than introducing unnecessary new features.
+
+## Work Completed
+
+### 1. Combined Search and Status Filtering
+
+Previously, the Issues page supported searching and status filtering separately.
+
+The search and status filtering conditions were implemented using `if` and `elif`, which prevented both operations from working simultaneously.
+
+This was improved by dynamically constructing an SQL query based on the selected filters.
+
+The updated functionality supports:
+
+- Viewing all reported issues.
+- Filtering reports by Pending status.
+- Filtering reports by Resolved status.
+- Searching reports by title.
+- Searching reports by location.
+- Combining search keywords with status filters.
+
+The SQL query uses parameterized values to protect against SQL injection.
+
+Reports are displayed in descending order of their IDs so that newer reports appear first.
+
+### 2. Improved Filter Navigation
+
+The filter navigation on the Issues page was improved.
+
+The following behaviours were established:
+
+- All displays every report and clears the search keyword.
+- Pending displays pending reports.
+- Resolved displays resolved reports.
+- Search preserves the selected status filter.
+
+This makes navigation and filtering more predictable.
+
+### 3. Improved Report Resolution Validation
+
+The Representative report resolution route was improved.
+
+Previously, the application could display a successful resolution message even when the report ID did not exist or the report was already resolved.
+
+Additional validation was introduced to:
+
+- Check whether the requested report exists.
+- Retrieve its current status.
+- Prevent an already resolved report from being resolved again.
+- Display appropriate messages for invalid requests.
+
+Only authorized Representatives can resolve reports.
+
+### 4. Improved Report Editing Security
+
+The report editing functionality was strengthened.
+
+Previously, ownership and report status were checked during GET requests, but the POST request did not repeat these checks.
+
+The updated implementation verifies:
+
+- The user is logged in.
+- The user has the Citizen role.
+- The report belongs to the logged-in Citizen.
+- The report exists.
+- The report is still Pending.
+- The title and description are not empty.
+
+The SQL UPDATE statement also includes ownership and Pending-status conditions.
+
+This prevents unauthorized users from modifying reports through direct requests.
+
+### 5. Improved Report Deletion Security
+
+The report deletion functionality was improved.
+
+Previously, deletion was performed through a GET request.
+
+The route was changed to accept POST requests instead.
+
+Additional restrictions were introduced:
+
+- Only logged-in Citizens can delete reports.
+- Citizens can delete only their own reports.
+- Only Pending reports can be deleted.
+- Invalid or unauthorized deletion attempts are rejected.
+
+The Delete link in `issues.html` was replaced with a POST form.
+
+A JavaScript confirmation message was also added before deletion to prevent accidental removal of reports.
+
+### 6. Improved Logout and Session Handling
+
+The logout functionality was improved.
+
+Previously, the logout route removed only the username from the Flask session.
+
+The implementation was changed from:
+
+    session.pop("username", None)
+
+to:
+
+    session.clear()
+
+This removes all session data, including:
+
+- Username
+- User role
+- Other stored session information
+
+This ensures that the user's session is completely cleared after logout.
+
+## Testing
+
+The following functionality was tested during the development session:
+
+- Searching reports by title.
+- Searching reports by location.
+- Combining search with Pending and Resolved filters.
+- Resetting filters using All.
+- Representative report resolution.
+- Preventing repeated resolution of reports.
+- Citizen report editing.
+- Citizen report deletion.
+- Representative and Citizen role restrictions.
+- Logout functionality.
+- Preventing access to the Representative Dashboard after logout.
+
+The Representative test account (`testuser`) was also used during testing. Its password was reset for testing purposes while preserving its Representative role.
+
+## Files Modified
+
+1. `app.py`
+   - Improved the Issues route.
+   - Improved report resolution validation.
+   - Strengthened report editing authorization.
+   - Strengthened report deletion authorization.
+   - Improved logout session handling.
+
+2. `templates/issues.html`
+   - Improved search and filter navigation.
+   - Updated the Delete action to use a POST form.
+   - Added a deletion confirmation message.
+
+## Technical Concepts Learned
+
+- Dynamic SQL query construction.
+- Combining SQL conditions using AND.
+- Parameterized SQL queries.
+- Flask request methods (GET and POST).
+- Flask session management.
+- Role-based access control.
+- Ownership verification.
+- Server-side input validation.
+- Database row count verification.
+- Secure handling of destructive operations.
+
+## Security and Authorization
+
+Several security improvements were implemented during Day 37.
+
+- Report editing is restricted to the report owner.
+- Only Citizens can edit or delete their own reports.
+- Resolved reports cannot be edited or deleted.
+- Only Representatives can resolve reports.
+- Report resolution validates the existence and current status of a report.
+- Deletion uses POST instead of GET.
+- Logout clears the entire Flask session.
+
+## Phase 2 Status
+
+- [x] Citizen authentication and registration
+- [x] Role-based access control
+- [x] Civic issue reporting
+- [x] My Reports functionality
+- [x] Report editing
+- [x] Report deletion
+- [x] Representative Dashboard
+- [x] Pending and Resolved report filtering
+- [x] Combined search and status filtering
+- [x] Report resolution validation
+- [x] Improved report ownership checks
+- [x] Improved logout and session handling
+- [ ] Complete application security review
+- [ ] Comprehensive application testing
+- [ ] Final UI improvements
+- [ ] Project documentation
+- [ ] Version 1 release preparation
+
+## Reflection
+
+Day 37 was an important session focused on improving the reliability and security of CivicBridge.
+
+Instead of adding new features, the existing functionality was examined and strengthened.
+
+The improvements to search, filtering, report management, authorization, and session handling make the application more consistent and reliable.
+
+With these improvements, CivicBridge is moving closer to a stable Version 1 release.
+
+The next development session will focus on registration and login validation, CSRF protection, application security, and database safeguards.
+

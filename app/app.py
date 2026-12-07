@@ -175,50 +175,59 @@ def login():
 
     return render_template("login.html")
 
+
 @app.route("/logout")
 def logout():
 
-    session.pop("username", None)
+    session.clear()
 
     flash("You have been logged out.")
 
     return redirect(url_for("home"))
 
+
+
 @app.route("/issues")
 def issues():
     conn = sqlite3.connect("civicbridge.db")
-    cursor=conn.cursor()
-    
-    status=request.args.get("status")
-    search=request.args.get("search")
-    
+    cursor = conn.cursor()
 
+    status = request.args.get("status", "").strip()
+    search = request.args.get("search", "").strip()
+
+    query = "SELECT * FROM reports"
+    conditions = []
+    values = []
+
+    # Apply status filter if a valid status is selected
+    if status in ["Pending", "Resolved"]:
+        conditions.append("status = ?")
+        values.append(status)
+
+    # Search both title and location
     if search:
-        cursor.execute(
-            "SELECT * FROM reports WHERE title LIKE ?",
-            (f"%{search}%",)
-        )
-    
-    
-    elif status:
-        cursor.execute(
-            "SELECT * FROM reports WHERE status=?",
-            (status,)
-        )
+        conditions.append("(title LIKE ? OR location LIKE ?)")
+        values.extend([f"%{search}%", f"%{search}%"])
 
-    else:
-        cursor.execute("SELECT * from reports")    
-    
-    reports=cursor.fetchall()
+    # Combine all active filters using AND
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
+
+    query += " ORDER BY id DESC"
+
+    cursor.execute(query, values)
+    reports = cursor.fetchall()
 
     conn.close()
+
     return render_template("issues.html", reports=reports)
 
 @app.route("/about")
 def about():
     return render_template("about.html")
 
-@app.route("/delete/<int:id>")
+
+@app.route("/delete/<int:id>", methods=["POST"])
 def delete(id):
     if "username" not in session:
         flash("Please log in to delete an issue.")
@@ -232,12 +241,16 @@ def delete(id):
     cursor = conn.cursor()
 
     cursor.execute(
-        "DELETE FROM reports WHERE id = ? AND username = ?",
+        """
+        DELETE FROM reports
+        WHERE id = ? AND username = ? AND status = 'Pending'
+        """,
         (id, session["username"])
     )
+
     if cursor.rowcount == 0:
         conn.close()
-        flash("You are not authorized to delete this report.")
+        flash("Report not found, unauthorized, or already resolved.")
         return redirect(url_for("issues"))
 
     conn.commit()
@@ -245,6 +258,7 @@ def delete(id):
 
     flash("🗑️ Issue deleted successfully!")
     return redirect(url_for("issues"))
+
 
 @app.route("/resolve/<int:id>")
 def resolve(id):
@@ -256,12 +270,31 @@ def resolve(id):
         flash("You are not authorized to resolve issues.")
         return redirect(url_for("issues"))
 
-    conn=sqlite3.connect("civicbridge.db")
-    cursor=conn.cursor()
+    conn = sqlite3.connect("civicbridge.db")
+    cursor = conn.cursor()
 
+    # Check whether the report exists and get its current status
+    cursor.execute(
+        "SELECT status FROM reports WHERE id=?",
+        (id,)
+    )
+
+    report = cursor.fetchone()
+
+    if report is None:
+        conn.close()
+        flash("Report not found.")
+        return redirect(url_for("issues"))
+
+    if report[0] == "Resolved":
+        conn.close()
+        flash("This report has already been resolved.")
+        return redirect(url_for("issues"))
+
+    # Update the report status
     cursor.execute(
         "UPDATE reports SET status=? WHERE id=?",
-        ("Resolved",id)
+        ("Resolved", id)
     )
 
     conn.commit()
@@ -270,7 +303,9 @@ def resolve(id):
     flash("✅ Issue marked as resolved!")
     return redirect(url_for("issues"))
 
-@app.route("/edit/<int:id>", methods=["GET","POST"])
+
+
+@app.route("/edit/<int:id>", methods=["GET", "POST"])
 def edit(id):
     if "username" not in session:
         flash("Please log in to edit an issue.")
@@ -280,52 +315,62 @@ def edit(id):
         flash("You are not authorized to edit issues.")
         return redirect(url_for("issues"))
 
-    conn=sqlite3.connect("civicbridge.db")
-    cursor=conn.cursor()
+    conn = sqlite3.connect("civicbridge.db")
+    cursor = conn.cursor()
 
-    if request.method=="POST":
-        title=request.form["title"]
-        description=request.form["description"]
+    # Verify ownership and report status for BOTH GET and POST
+    cursor.execute(
+        """
+        SELECT * FROM reports
+        WHERE id = ? AND username = ?
+        """,
+        (id, session["username"])
+    )
 
+    report = cursor.fetchone()
+
+    if report is None:
+        conn.close()
+        flash("Report not found or you are not authorized to edit it.")
+        return redirect(url_for("issues"))
+
+    if report[5] == "Resolved":
+        conn.close()
+        flash("Resolved reports cannot be edited.")
+        return redirect(url_for("issues"))
+
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        description = request.form.get("description", "").strip()
+
+        if not title or not description:
+            conn.close()
+            flash("Title and description cannot be empty.")
+            return redirect(url_for("edit", id=id))
+
+        # Update only if the report is still Pending
         cursor.execute(
             """
             UPDATE reports
-            SET title=?,description=?
-            WHERE id=? AND username=?
+            SET title = ?, description = ?
+            WHERE id = ? AND username = ? AND status = 'Pending'
             """,
-            (title,description,id,session["username"])
+            (title, description, id, session["username"])
         )
+
+        if cursor.rowcount == 0:
+            conn.close()
+            flash("Report could not be updated. Please try again.")
+            return redirect(url_for("issues"))
 
         conn.commit()
         conn.close()
 
         flash("✏️ Issue updated successfully!")
-
         return redirect(url_for("issues"))
 
-    cursor.execute(
-        "SELECT * FROM reports WHERE id = ?",
-        (id,)
-    )
-    report=cursor.fetchone()
-
-    if report is None:
-        conn.close()
-        flash("Report not found.")
-        return redirect(url_for("issues"))
-
-    if report[6] != session["username"]:
-        conn.close()
-        flash("You are not authorized to edit this report.")
-        return redirect(url_for("issues"))
-    
-    if report[5]=="Resolved":
-        conn.close()
-        flash("This report has already been resolved and cannot be edited.")
-        return redirect(url_for("issues"))
-    
     conn.close()
-    return render_template("edit.html",report=report)
+    return render_template("edit.html", report=report)
 
 @app.route("/representative-dashboard")
 def representative_dashboard():
