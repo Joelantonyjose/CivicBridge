@@ -1,9 +1,11 @@
 from flask import Flask, render_template, request, redirect, url_for,flash,session
 import sqlite3
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask_wtf.csrf import CSRFProtect
 
 app= Flask(__name__)
 app.secret_key="civicbridge_secret"
+csrf = CSRFProtect(app)
 
 reports = []
 
@@ -44,37 +46,7 @@ def home():
         resolved_reports=resolved_reports
     )
 
-@app.route("/report", methods=["GET","POST"])
-def report():
 
-    if "username" not in session:
-        flash("Please log in to report an issue.")
-        return redirect(url_for("login"))
-
-    if request.method == "POST":
-        name = request.form["name"].strip()
-        location = request.form["location"].strip()
-        title = request.form["title"].strip()
-        description = request.form["description"].strip()
-
-        if not name or not location or not title or not description:
-            flash("All fields are required!")
-            return redirect(url_for("report"))
-
-        conn=sqlite3.connect("civicbridge.db")
-        cursor=conn.cursor()
-        cursor.execute(
-            "INSERT INTO reports (name, location, title, description, status, username) VALUES (?, ?, ?, ?, ?, ?)",
-            (name, location, title, description, "Pending", session["username"])
-        )
-        conn.commit()
-        conn.close()
-
-        flash("✅ Issue reported successfully!")
-        
-        return redirect(url_for("issues"))
-       
-    return render_template("report.html")
 
 @app.route("/my-reports")
 def my_reports():
@@ -102,11 +74,22 @@ def register():
 
     if request.method == "POST":
 
-        username = request.form["username"].strip()
-        password = request.form["password"]
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
 
+        # Validate required fields
         if not username or not password:
             flash("Username and password are required!")
+            return redirect(url_for("register"))
+
+        # Validate username length
+        if len(username) < 3 or len(username) > 30:
+            flash("Username must be between 3 and 30 characters.")
+            return redirect(url_for("register"))
+
+        # Validate password length
+        if len(password) < 8 or len(password) > 128:
+            flash("Password must be between 8 and 128 characters.")
             return redirect(url_for("register"))
 
         hashed_password = generate_password_hash(password)
@@ -115,68 +98,73 @@ def register():
         cursor = conn.cursor()
 
         try:
-
             cursor.execute(
-                "INSERT INTO users (username, password) VALUES (?, ?)",
-                (username, hashed_password)
+                """
+                INSERT INTO users (username, password, role)
+                VALUES (?, ?, ?)
+                """,
+                (username, hashed_password, "Citizen")
             )
 
             conn.commit()
 
         except sqlite3.IntegrityError:
-
-            conn.close()
-
             flash("Username already exists!")
-
             return redirect(url_for("register"))
 
-        conn.close()
+        finally:
+            conn.close()
 
         flash("Registration successful! Please log in.")
-
-        return redirect(url_for("home"))
+        return redirect(url_for("login"))
 
     return render_template("register.html")
+
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
     if request.method == "POST":
 
-        username = request.form["username"].strip()
-        password = request.form["password"]
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if not username or not password:
+            flash("Username and password are required!")
+            return redirect(url_for("login"))
 
         conn = sqlite3.connect("civicbridge.db")
         cursor = conn.cursor()
 
-        cursor.execute(
-            "SELECT * FROM users WHERE username = ?",
-            (username,)
-        )
+        try:
+            cursor.execute(
+                "SELECT * FROM users WHERE username = ?",
+                (username,)
+            )
 
-        user = cursor.fetchone()
+            user = cursor.fetchone()
 
-        conn.close()
+        finally:
+            conn.close()
 
         if user and check_password_hash(user[2], password):
 
-            session["username"] = username
+            # Clear any previous session data
+            session.clear()
 
+            session["username"] = user[1]
             session["role"] = user[3]
 
             flash("Login successful!")
-
             return redirect(url_for("home"))
 
         flash("Invalid username or password!")
-
         return redirect(url_for("login"))
 
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
 
     session.clear()
@@ -260,49 +248,59 @@ def delete(id):
     return redirect(url_for("issues"))
 
 
-@app.route("/resolve/<int:id>")
-def resolve(id):
+@app.route("/report", methods=["GET", "POST"])
+def report():
+
     if "username" not in session:
-        flash("Please log in to resolve an issue.")
+        flash("Please log in to report an issue.")
         return redirect(url_for("login"))
 
-    if session.get("role") != "Representative":
-        flash("You are not authorized to resolve issues.")
-        return redirect(url_for("issues"))
+    if request.method == "POST":
 
-    conn = sqlite3.connect("civicbridge.db")
-    cursor = conn.cursor()
+        name = request.form.get("name", "").strip()
+        location = request.form.get("location", "").strip()
+        title = request.form.get("title", "").strip()
+        description = request.form.get("description", "").strip()
 
-    # Check whether the report exists and get its current status
-    cursor.execute(
-        "SELECT status FROM reports WHERE id=?",
-        (id,)
-    )
+        if not name or not location or not title or not description:
+            flash("All fields are required!")
+            return redirect(url_for("report"))
 
-    report = cursor.fetchone()
+        if len(name) > 100:
+            flash("Name cannot exceed 100 characters.")
+            return redirect(url_for("report"))
 
-    if report is None:
+        if len(location) > 150:
+            flash("Location cannot exceed 150 characters.")
+            return redirect(url_for("report"))
+
+        if len(title) > 150:
+            flash("Title cannot exceed 150 characters.")
+            return redirect(url_for("report"))
+
+        if len(description) > 2000:
+            flash("Description cannot exceed 2000 characters.")
+            return redirect(url_for("report"))
+
+        conn = sqlite3.connect("civicbridge.db")
+        cursor = conn.cursor()
+
+        cursor.execute(
+            """
+            INSERT INTO reports
+            (name, location, title, description, status, username)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (name, location, title, description, "Pending", session["username"])
+        )
+
+        conn.commit()
         conn.close()
-        flash("Report not found.")
+
+        flash("✅ Issue reported successfully!")
         return redirect(url_for("issues"))
 
-    if report[0] == "Resolved":
-        conn.close()
-        flash("This report has already been resolved.")
-        return redirect(url_for("issues"))
-
-    # Update the report status
-    cursor.execute(
-        "UPDATE reports SET status=? WHERE id=?",
-        ("Resolved", id)
-    )
-
-    conn.commit()
-    conn.close()
-
-    flash("✅ Issue marked as resolved!")
-    return redirect(url_for("issues"))
-
+    return render_template("report.html")
 
 
 @app.route("/edit/<int:id>", methods=["GET", "POST"])
@@ -343,9 +341,21 @@ def edit(id):
         title = request.form.get("title", "").strip()
         description = request.form.get("description", "").strip()
 
+        # Validate required fields
         if not title or not description:
             conn.close()
             flash("Title and description cannot be empty.")
+            return redirect(url_for("edit", id=id))
+
+        # Validate maximum lengths
+        if len(title) > 150:
+            conn.close()
+            flash("Title cannot exceed 150 characters.")
+            return redirect(url_for("edit", id=id))
+
+        if len(description) > 2000:
+            conn.close()
+            flash("Description cannot exceed 2000 characters.")
             return redirect(url_for("edit", id=id))
 
         # Update only if the report is still Pending
@@ -371,6 +381,49 @@ def edit(id):
 
     conn.close()
     return render_template("edit.html", report=report)
+
+
+@app.route("/resolve/<int:id>", methods=["POST"])
+def resolve(id):
+
+    if "username" not in session:
+        flash("Please log in to resolve an issue.")
+        return redirect(url_for("login"))
+
+    if session.get("role") != "Representative":
+        flash("You are not authorized to resolve issues.")
+        return redirect(url_for("issues"))
+
+    conn = sqlite3.connect("civicbridge.db")
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "SELECT status FROM reports WHERE id=?",
+        (id,)
+    )
+
+    report = cursor.fetchone()
+
+    if report is None:
+        conn.close()
+        flash("Report not found.")
+        return redirect(url_for("issues"))
+
+    if report[0] == "Resolved":
+        conn.close()
+        flash("This report has already been resolved.")
+        return redirect(url_for("issues"))
+
+    cursor.execute(
+        "UPDATE reports SET status=? WHERE id=?",
+        ("Resolved", id)
+    )
+
+    conn.commit()
+    conn.close()
+
+    flash("✅ Issue marked as resolved!")
+    return redirect(url_for("issues"))
 
 @app.route("/representative-dashboard")
 def representative_dashboard():

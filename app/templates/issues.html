@@ -98,12 +98,21 @@
             {% if report[5] == "Pending" %}
 
                 {% if session.get("role") == "Representative" %}
-                    <a href="/resolve/{{ report[0] }}" class="btn-resolve">
-                        Resolve
-                    </a>
+
+                    <form action="{{ url_for('resolve', id=report[0]) }}"
+                        method="POST">
+
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit" class="btn-resolve">
+                            Resolve
+                        </button>
+
+                    </form>
+
                 {% endif %}
 
-            {% if session.get("role") == "Citizen" %}
+            {% if session.get("role") == "Citizen" and report[6] == session.get("username") %}
                 <a href="/edit/{{ report[0] }}" class="btn-edit">
                     Edit
                 </a>
@@ -111,6 +120,8 @@
                 <form action="{{ url_for('delete', id=report[0]) }}"
                     method="POST"
                     style="display: inline;">
+
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <button type="submit"
                         class="btn-delete"

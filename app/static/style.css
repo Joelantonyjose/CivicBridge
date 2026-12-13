@@ -1388,3 +1388,20 @@ footer{
     background: #2c3e50;
     color: white;
 }
+
+.nav-logout {
+    background: none;
+    border: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+}
+
+.nav-logout:hover {
+    background: none;
+    box-shadow: none;
+}

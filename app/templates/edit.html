@@ -16,6 +16,7 @@
 
     <form method="POST" class="report-form">
 
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
 
             <label for="title">Issue Title</label>

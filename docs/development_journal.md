@@ -1955,3 +1955,75 @@ With these improvements, CivicBridge is moving closer to a stable Version 1 rele
 
 The next development session will focus on registration and login validation, CSRF protection, application security, and database safeguards.
 
+# Day 38 – Security and Input Validation
+
+## Objective
+Strengthen the security of CivicBridge by implementing CSRF protection, improving server-side input validation, enforcing role-based access control, and securing report management operations.
+
+## Work Completed
+
+### 1. CSRF Protection
+- Integrated Flask-WTF's CSRF protection into the Flask application.
+- Initialized global CSRF protection using `CSRFProtect(app)`.
+- Added hidden CSRF token fields to POST forms.
+- Tested the application by sending a POST request without a CSRF token.
+- Verified that requests without valid CSRF tokens are rejected.
+
+### 2. Registration and Login Validation
+- Improved form input handling using safe form-data retrieval.
+- Added validation for empty fields.
+- Introduced username and password length restrictions.
+- Ensured passwords are stored using secure password hashing.
+- Improved database connection handling.
+- Cleared existing session data before establishing a new login session.
+
+### 3. Report Submission Validation
+- Added server-side validation to prevent empty submissions.
+- Introduced maximum input length restrictions:
+  - Name: 100 characters
+  - Location: 150 characters
+  - Title: 150 characters
+  - Description: 2000 characters
+- Used parameterized SQL queries for database operations.
+
+### 4. Report Editing Security
+- Restricted report editing to authenticated Citizen accounts.
+- Implemented ownership verification to ensure citizens can edit only their own reports.
+- Prevented editing of resolved reports.
+- Added validation for empty titles and descriptions.
+- Enforced maximum length restrictions:
+  - Title: 150 characters
+  - Description: 2000 characters
+- Ensured database updates affect only reports belonging to the logged-in citizen that remain Pending.
+
+### 5. Report Deletion Security
+- Converted report deletion into a POST-based operation.
+- Restricted deletion to authenticated Citizen accounts.
+- Implemented ownership verification.
+- Prevented deletion of resolved reports.
+- Integrated CSRF protection into the deletion form.
+
+### 6. Representative Authorization
+- Restricted report resolution to authenticated Representative accounts.
+- Converted report resolution into a POST-based operation.
+- Added checks for report existence and current status.
+- Prevented already-resolved reports from being resolved again.
+
+### 7. Secure Logout
+- Converted logout from GET to POST.
+- Integrated CSRF protection into the logout form.
+- Used `session.clear()` to remove session data during logout.
+
+### 8. Security Testing
+- Tested CSRF protection against requests without valid tokens.
+- Verified report ownership restrictions.
+- Tested role-based access restrictions.
+- Verified that resolved reports cannot be edited or deleted.
+- Tested rejection of GET requests for POST-only operations.
+- Confirmed that authorized report management operations function correctly.
+
+## Outcome
+Successfully strengthened the security and reliability of CivicBridge through CSRF protection, server-side input validation, ownership verification, role-based authorization, and secure HTTP methods.
+
+The application is now better protected against unauthorized report modifications and invalid user input.
+
