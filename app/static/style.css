@@ -1405,3 +1405,78 @@ footer{
     background: none;
     box-shadow: none;
 }
+
+
+/* =====================================
+   Day 39 - Responsive UI Improvements
+===================================== */
+
+@media (max-width: 768px) {
+
+    /* Main Content */
+    main {
+        padding: 30px 16px;
+    }
+
+    /* Hero Section */
+    .hero {
+        flex-direction: column;
+        text-align: center;
+        padding: 40px 10px;
+        gap: 30px;
+    }
+
+    .hero-text h1 {
+        font-size: 36px;
+    }
+
+    .hero-buttons {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .hero-image {
+        font-size: 100px;
+    }
+
+    /* How It Works */
+    .steps {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    /* Recent Issues */
+    .recent-container {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    /* Representative Dashboard */
+    .dashboard-stats {
+        flex-direction: column;
+        flex-wrap: wrap;
+    }
+
+    /* Search Form */
+    .search-form {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .search-form input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* Issue Actions */
+    .issue-actions {
+        align-items: flex-start;
+    }
+}
+
+.issue-actions button {
+    border: none;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
