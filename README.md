@@ -1,36 +1,69 @@
-# 🌉 CivicBridge – Foundation v1.0
+# 🌉 CivicBridge — Foundation v1.0
 
-CivicBridge is a Flask-based web application that enables citizens to report civic issues such as potholes, water leakage, damaged streetlights, and other public infrastructure problems.
+**Report. Track. Resolve.**
 
-The goal of CivicBridge is to create a simple, transparent platform that bridges the gap between citizens and public authorities by making issue reporting and tracking more accessible.
+CivicBridge is a Flask-based web application that enables citizens to report civic issues such as potholes, water leakage, damaged streetlights and other public infrastructure problems.
 
-> **Foundation v1.0** establishes the core functionality of CivicBridge and serves as the base for future enhancements.
+The platform connects citizens and representatives through a simple issue-reporting and tracking system. Citizens can submit and monitor reports, while representatives can review reported issues and update their resolution status.
+
+> **Foundation v1.0** establishes the core functionality, user roles, report management and security foundations for the future development of CivicBridge.
 
 ---
 
 ## ✨ Features
 
-- 📝 Report new civic issues
-- 📋 View all reported issues
-- ✏️ Edit pending reports
-- 🗑️ Delete reports
-- ✅ Mark issues as resolved
-- 🔍 Search reports
-- 📂 Filter reports by status (Pending / Resolved)
-- ⚠️ Input validation
-- 💬 Flash messages for user feedback
-- 🛡️ Backend validation and defensive programming
+### 👤 User Management
+- Citizen registration and login
+- Password hashing for secure credential storage
+- Role-based access for Citizens and Representatives
+- Session management and logout
+
+### 📝 Report Management
+- Submit new civic issue reports
+- View all reported issues
+- View personal reports through My Reports
+- Edit own Pending reports
+- Delete own Pending reports
+- Prevent editing or deleting reports belonging to other users
+- Prevent editing Resolved reports
+
+### 🏛️ Representative Portal
+- Dedicated Representative Dashboard
+- View reported civic issues
+- Monitor report statistics
+- Resolve Pending reports
+- Restrict dashboard access to authorized Representatives
+
+### 🔍 Search and Filtering
+- Search reports
+- Filter reports by Pending and Resolved status
+
+### 🛡️ Validation and Security
+- Server-side input validation
+- CSRF protection
+- Role-based authorization
+- Report ownership verification
+- Defensive programming and appropriate error handling
+
+### 📱 User Interface
+- Responsive layouts
+- Consistent navigation
+- Flash messages for user feedback
+- Dedicated pages for reporting, viewing and managing issues
 
 ---
 
-## 🛠️ Technologies Used
+## 🛠️ Technology Stack
 
-- Python
-- Flask
-- SQLite
-- HTML5
-- CSS3
-- Jinja2
+| Technology | Purpose |
+|---|---|
+| Python | Backend programming |
+| Flask | Web application framework |
+| SQLite | Database |
+| HTML5 | Page structure |
+| CSS3 | Styling and responsive layouts |
+| Jinja2 | Template rendering |
+| Git & GitHub | Version control |
 
 ---
 
@@ -39,19 +72,24 @@ The goal of CivicBridge is to create a simple, transparent platform that bridges
 ```text
 CivicBridge/
 │
+├── app/
+│   ├── templates/
+│   └── ...
+│
 ├── static/
 │   └── style.css
 │
-├── templates/
-│   ├── base.html
-│   ├── index.html
-│   ├── report.html
-│   ├── issues.html
-│   ├── edit.html
-│   └── about.html
+├── testing/
+│   ├── requirements_checklist.md
+│   ├── test_plan.md
+│   ├── CivicBridge - Test Execution Report.xlsx
+│   └── test_summary_report.md
 │
 ├── app.py
-├── civicbridge.db
+├── database.py
+├── update_database.py
+├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
@@ -62,23 +100,37 @@ CivicBridge/
 ### 1. Clone the repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Joelantonyjose/CivicBridge.git
 cd CivicBridge
 ```
 
-### 2. Install Flask
+### 2. Create a virtual environment
 
 ```bash
-pip install flask
+python -m venv venv
 ```
 
-### 3. Run the application
+### 3. Activate the virtual environment
+
+**Windows PowerShell:**
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 4. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Run the application
 
 ```bash
 python app.py
 ```
 
-### 4. Open your browser
+### 6. Open in your browser
 
 Visit:
 
@@ -88,46 +140,85 @@ http://127.0.0.1:5000
 
 ---
 
-## 📚 What I Learned
+## 🧪 Testing and Quality Assurance
 
-This project helped me understand:
+CivicBridge underwent a dedicated manual QA testing phase.
 
-- Flask routing
-- HTML templating with Jinja2
+### Testing Activities
+
+- Requirement analysis and test planning
+- Test case design
+- Functional testing
+- Negative testing
+- Boundary value testing
+- Basic security testing
+- Defect identification and reporting
+- Defect fixing and retesting
+- Regression testing
+
+### QA Results
+
+- 25 manual test cases executed
+- 1 defect identified, fixed and successfully retested
+- 4 test cases partially verified
+- Regression checks documented
+
+Testing was performed manually. Automated testing has not yet been implemented.
+
+### QA Documentation
+
+The detailed testing documents are available in the [`testing/`](testing/) directory:
+
+- [Test Execution and Regression Workbook](testing/CivicBridge%20-%20Test%20Execution%20Report.xlsx)
+- [Final QA Summary Report](testing/test_summary_report.md)
+- [Test Plan](testing/test_plan.md)
+- [Requirements Checklist](testing/requirements_checklist.md)
+
+---
+
+## 📚 Key Learning Outcomes
+
+Developing CivicBridge provided practical experience with:
+
+- Flask application development
+- Backend routing and request handling
+- HTML templating using Jinja2
 - SQLite database integration
 - CRUD operations
-- Form handling
-- Input validation
-- Flash messages
-- Search and filtering
-- Business rules
-- Defensive programming
-- End-to-end testing
+- Authentication and authorization
+- Session management
+- Input validation and CSRF protection
+- Role-based access control
 - Git and GitHub workflow
+- Manual software testing
+- Test case design and defect lifecycle
+- Regression testing and QA documentation
 
 ---
 
 ## 🔮 Future Enhancements
 
-The long-term vision for CivicBridge includes:
+CivicBridge is envisioned as a scalable civic engagement platform. Potential future enhancements include:
 
-- 👤 User authentication
-- 🏛️ Representative/Admin portal
 - 📷 Image upload support
-- 🗺️ Interactive maps
+- 🗺️ Interactive maps and location-based reporting
 - 🤖 AI-powered issue categorization
 - 🔔 Email and push notifications
-- 📊 Dashboard and analytics
-- 📱 Mobile-responsive interface
-- ☁️ Cloud deployment
-- 📍 Real-time issue tracking
+- 📊 Advanced dashboards and analytics
+- ☁️ Cloud deployment and scalability
+- 📱 Further improvements to the mobile experience
+- 🔗 Integration with public authority systems
 
 ---
 
-## 📌 Version
+## 📌 Project Information
 
-**Current Version:** CivicBridge Foundation v1.0
-
-Released: June 2026
+- **Project:** CivicBridge
+- **Version:** Foundation v1.0
+- **Development:** Individual project
+- **Current Stage:** Core development and manual QA completed
+- **Repository:** [Joelantonyjose/CivicBridge](https://github.com/Joelantonyjose/CivicBridge)
 
 ---
+
+*Building a bridge between citizens and the authorities responsible for their communities.*
